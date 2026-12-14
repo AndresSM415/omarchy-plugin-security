@@ -258,3 +258,10 @@ Each of these broke a fix that looked right.
   and kills the calling shell. Use `pgrep -x`, or a pid file.
 - **The marketplace bot prints commits shortened (`d3118e4…`).** Match the
   short form when waiting for its reports.
+- **`stat %F` is translated.** Found by a user on a French system a week after
+  0.3.7 was approved, not by review: the token file was "not a regular file"
+  because `stat` printed "fichier". It broke for every non-English language,
+  and `LANGUAGE` alone triggered it. The fix (0.3.8, contributed) is
+  `env LC_ALL=C stat …`. The first test only reproduced it with a French
+  locale installed, so it passed on CI either way. The second sets
+  `LANGUAGE=fr` and skips where no catalogue translates.

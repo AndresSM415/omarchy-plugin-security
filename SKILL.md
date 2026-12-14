@@ -171,6 +171,26 @@ awk -v k="$KEY" '
 The same applies to `grep -E "$PATTERN"`. Use `grep -F -- "$LITERAL"` when you
 mean a literal, and prefer `awk -v` when you mean a field comparison.
 
+### Parse only output that is never translated
+
+A tool's human-readable output is in the user's language. GNU coreutils,
+util-linux, grep, sed, bash and libsecret all ship translations, and GNU gettext
+honours `LANGUAGE` under any locale but C, so even an English locale can return
+translated text. `stat --printf=%F` says "fichier", "Datei" or "fitxer
+ordinari", and a plugin matching "regular file" breaks for every non-English
+user (Omaprox 0.3.7: measured broken in all 46 languages coreutils is
+translated into).
+
+- Run any tool whose output you parse as `env LC_ALL=C tool …`. In the C
+  locale, gettext ignores `LANGUAGE` as well.
+- Or read a field that is never translated: `stat %f` (raw mode bits) instead
+  of `%F`, exit codes instead of messages.
+- Keep the user's language for what they read themselves, such as SSH or
+  FreeRDP prompts in a terminal. Only what the plugin parses needs C.
+- Test it with `LANGUAGE=fr` (or another language) rather than a translated
+  locale, which CI rarely has. Skip with a reason where nothing is translated,
+  rather than passing on nothing.
+
 ---
 
 ## 2. Data crossing into files, keyrings, and URLs
@@ -473,6 +493,7 @@ things this skill didn't originally state. Details and quotes are in
 [ ] Every execDetached uses an array; no remote data in any shell string
 [ ] Option lists terminated with `--`, emitted by the caller and honoured by the script
 [ ] Every id validated against its grammar at the boundary (integers are integers)
+[ ] Tool output that is parsed comes from `env LC_ALL=C` or an untranslated field
 [ ] No untrusted value interpolated into sed/awk/grep -E programs (awk -v instead)
 [ ] Newlines/delimiters refused before any write to a flat store
 [ ] Destructive keyring/file ops keyed only on values that actually resolved
